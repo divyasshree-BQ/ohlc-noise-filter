@@ -4,15 +4,6 @@ Bitquery Price Index Algorithm – trade filters and OHLC from rules.
 Applies the rules from:
 https://docs.bitquery.io/docs/blockchain/Price-Index-Algorithm/
 
-A trade is excluded from price and volume calculations only if:
-1. Zero amount: the trade amount is 0.
-2. Below decimal precision: the trade amount is so small it would be lost to
-   precision. For a token with D decimal places, trades with amount less than
-   ­10^D / 10,000 (in smallest units) are excluded — i.e. at least 10,000 units
-   of decimal precision (e.g. for 9 decimals, at least 0.00001 of the token).
-
-OHLC is then computed from the filtered trades: open = first price, high = max,
-low = min, close = last price (by Block_Time), plus volume.
 """
 
 from __future__ import annotations
@@ -171,7 +162,6 @@ def filter_dex_trades_by_rules(
     default_decimals: int = 9,
 ) -> list[dict]:
     """
-    Filter Bitquery DEXTradeByTokens rows using Bitquery rules.
 
     Uses Trade.Amount (or Side.Amount) and inferred decimals. Returns only
     rows that pass the zero-amount and precision rules.
@@ -249,9 +239,7 @@ def _bucket_key_seconds(time_iso: str, interval_seconds: int) -> int | None:
     if not time_iso:
         return None
     try:
-        # Handle Z suffix and optional fractional seconds
-        if time_iso.endswith("Z"):
-            time_iso = time_iso[:-1] + "+00:00"
+        # Time always has Z (UTC); fromisoformat needs +00:00
         dt = datetime.fromisoformat(time_iso.replace("Z", "+00:00"))
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=timezone.utc)
